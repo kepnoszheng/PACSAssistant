@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PACS辅助工具集</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #f5f7fa; color: #333; min-height: 100vh; }
+        
+        header { background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+        header h1 { font-size: 26px; font-weight: bold; text-align: center; color: #fff; }
+        header p { text-align: center; margin-top: 5px; opacity: 0.9; font-size: 14px; color: #fff; }
+        
+        .container { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
+        
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab { padding: 12px 22px; background: #fff; border: 2px solid #ddd; border-radius: 25px; cursor: pointer; font-size: 14px; transition: all 0.3s; }
+        .tab.active { background: #3498db; color: white; border-color: #3498db; }
+        .tab:hover { transform: translateY(-2px); }
+        
+        .card { background: #fff; border-radius: 15px; padding: 25px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .card h3 { color: #2c3e50; margin-bottom: 20px; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+        
+        .upload-area { border: 2px dashed #ddd; border-radius: 15px; padding: 40px; text-align: center; cursor: pointer; transition: all 0.3s; }
+        .upload-area:hover { border-color: #3498db; background: #f8fafc; }
+        .upload-area.dragover { border-color: #3498db; background: #e8f4fc; }
+        .upload-area #file-input { display: none; }
+        .upload-area .icon { font-size: 48px; margin-bottom: 15px; }
+        .upload-area .text { color: #666; font-size: 16px; }
+        
+        .file-list { max-height: 200px; overflow-y: auto; }
+        .file-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f8fafc; border-radius: 10px; margin-bottom: 10px; }
+        .file-item .name { flex: 1; font-size: 14px; color: #333; }
+        .file-item .size { color: #999; font-size: 12px; margin-right: 15px; }
+        .file-item .checkbox { width: 18px; height: 18px; }
+        
+        .btn { padding: 12px 25px; border: none; border-radius: 25px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.3s; }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; transform: translateY(-2px); }
+        .btn-secondary { background: #eee; color: #555; }
+        .btn-secondary:hover { background: #ddd; }
+        .btn-danger { background: #e74c3c; color: white; }
+        
+        .image-preview { background: #1a1a2e; border-radius: 15px; padding: 20px; min-height: 400px; display: flex; justify-content: center; align-items: center; }
+        .image-preview img { max-width: 100%; max-height: 380px; border-radius: 10px; }
+        .image-preview .placeholder { color: #666; text-align: center; }
+        
+        .metadata-panel { background: #f8fafc; border-radius: 10px; padding: 15px; max-height: 300px; overflow-y: auto; }
+        .metadata-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+        .metadata-row .label { color: #888; font-size: 13px; }
+        .metadata-row .value { color: #333; font-size: 13px; }
+        
+        .window-controls { display: flex; gap: 15px; flex-wrap: wrap; }
+        .window-control { flex: 1; min-width: 200px; }
+        .window-control label { display: block; margin-bottom: 8px; color: #555; font-size: 14px; }
+        .window-control input { width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 10px; font-size: 14px; }
+        
+        .quality-results { max-height: 400px; overflow-y: auto; }
+        .quality-item { background: #f8fafc; border-radius: 10px; padding: 15px; margin-bottom: 15px; }
+        .quality-item .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .quality-item .filename { font-weight: bold; color: #333; }
+        .quality-item .quality { padding: 5px 12px; border-radius: 20px; font-size: 12px; }
+        .quality-item .quality.good { background: #d4edda; color: #155724; }
+        .quality-item .quality.warning { background: #fff3cd; color: #856404; }
+        .quality-item .quality.poor { background: #f8d7da; color: #721c24; }
+        .quality-item .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .stat-item { text-align: center; padding: 8px; background: #fff; border-radius: 8px; }
+        .stat-item .label { display: block; font-size: 12px; color: #888; }
+        .stat-item .value { display: block; font-size: 14px; font-weight: bold; color: #333; }
+        
+        .report-preview { background: #2d3436; color: #fff; border-radius: 10px; padding: 20px; max-height: 400px; overflow-y: auto; font-family: monospace; font-size: 13px; white-space: pre-wrap; }
+        
+        .conversion-options { display: flex; gap: 15px; align-items: center; margin-bottom: 20px; }
+        .conversion-options label { color: #555; }
+        .conversion-options select { padding: 10px; border: 2px solid #ddd; border-radius: 10px; font-size: 14px; }
+        
+        .rename-options { margin-bottom: 20px; }
+        .rename-options input { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 10px; font-size: 14px; margin-top: 10px; }
+        
+        .progress-bar { width: 100%; height: 6px; background: #eee; border-radius: 3px; margin: 15px 0; overflow: hidden; }
+        .progress-bar .progress { height: 100%; background: #3498db; width: 0%; transition: width 0.3s; }
+        
+        @media (max-width: 768px) {
+            .tabs { flex-wrap: wrap; }
+            .window-controls { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>⚕️ PACS辅助工具集</h1>
+        <p>医学影像处理与分析工具</p>
+    </header>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('upload')">📁 文件上传</button>
+            <button class="tab" onclick="showTab('preview')">🖼️ 影像预览</button>
+            <button class="tab" onclick="showTab('convert')">🔄 格式转换</button>
+            <button class="tab" onclick="showTab('rename')">✏️ 批量重命名</button>
+            <button class="tab" onclick="showTab('quality')">📊 质量检测</button>
+            <button class="tab" onclick="showTab('metadata')">📋 元数据提取</button>
+            <button class="tab" onclick="showTab('report')">📝 报告生成</button>
+        </div>
+
+        <div id="upload-tab" class="tab-content">
+            <div class="card">
+                <h3>📁 DICOM文件上传</h3>
+                <div class="upload-area" id="upload-area" onclick="document.getElementById('file-input').click()">
+                    <input type="file" id="file-input" accept=".dcm" multiple onchange="handleFileUpload()">
+                    <div class="icon">📂</div>
+                    <div class="text">点击或拖拽DICOM文件到此处</div>
+                    <div class="text" style="font-size:12px; color:#999; margin-top:5px;">支持 .dcm 格式，可多选</div>
+                </div>
+                
+                <div style="margin-top:20px;">
+                    <h4 style="color:#555; margin-bottom:15px;">已上传文件</h4>
+                    <div class="file-list" id="file-list"></div>
+                    <div style="display:flex; gap:10px; margin-top:15px;">
+                        <button class="btn btn-secondary" onclick="selectAll()">全选</button>
+                        <button class="btn btn-danger" onclick="clearUploads()">清空</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="preview-tab" class="tab-content" style="display:none;">
+            <div class="card" style="display:flex; gap:20px;">
+                <div style="flex:2;">
+                    <h3>🖼️ 影像预览</h3>
+                    <div class="image-preview" id="image-preview">
+                        <div class="placeholder">
+                            <div style="font-size:64px;">🖼️</div>
+                            <p>选择文件查看预览</p>
+                        </div>
+                    </div>
+                </div>
+                <div style="flex:1;">
+                    <h3>📋 元数据</h3>
+                    <div class="metadata-panel" id="metadata-panel">
+                        <p style="color:#999; text-align:center;">暂无数据</p>
+                    </div>
+                    
+                    <h3 style="margin-top:20px;">🎚️ 窗宽窗位调整</h3>
+                    <div class="window-controls">
+                        <div class="window-control">
+                            <label>窗位 (Window Center)</label>
+                            <input type="number" id="window-center" value="40">
+                        </div>
+                        <div class="window-control">
+                            <label>窗宽 (Window Width)</label>
+                            <input type="number" id="window-width" value="400">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" style="width:100%; margin-top:15px;" onclick="applyWindow()">应用调整</button>
+                    
+                    <div style="margin-top:15px;">
+                        <button class="btn btn-secondary" style="width:48%;" onclick="setPreset('soft')">软组织</button>
+                        <button class="btn btn-secondary" style="width:48%;" onclick="setPreset('lung')">肺窗</button>
+                        <button class="btn btn-secondary" style="width:48%; margin-top:10px;" onclick="setPreset('bone')">骨窗</button>
+                        <button class="btn btn-secondary" style="width:48%; margin-top:10px;" onclick="setPreset('brain')">脑部</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="convert-tab" class="tab-content" style="display:none;">
+            <div class="card">
+                <h3>🔄 DICOM格式转换</h3>
+                <div class="conversion-options">
+                    <label>输出格式：</label>
+                    <select id="output-format">
+                        <option value="png">PNG</option>
+                        <option value="jpg">JPEG</option>
+                        <option value="bmp">BMP</option>
+                    </select>
+                </div>
+                <div class="file-list" id="convert-file-list"></div>
+                <button class="btn btn-primary" onclick="convertFiles()">开始转换</button>
+                <div class="progress-bar"><div class="progress" id="convert-progress"></div></div>
+                <div id="convert-results"></div>
+            </div>
+        </div>
+
+        <div id="rename-tab" class="tab-content" style="display:none;">
+            <div class="card">
+                <h3>✏️ 批量重命名</h3>
+                <div class="rename-options">
+                    <label>重命名模板（支持变量：{patient_id}, {study_date}, {series_date}, {index}, {original}）</label>
+                    <input type="text" id="rename-pattern" value="{patient_id}_{study_date}_{index}" placeholder="输入重命名模板">
+                </div>
+                <div class="file-list" id="rename-file-list"></div>
+                <button class="btn btn-primary" onclick="renameFiles()">开始重命名</button>
+                <div id="rename-results"></div>
+            </div>
+        </div>
+
+        <div id="quality-tab" class="tab-content" style="display:none;">
+            <div class="card">
+                <h3>📊 影像质量检测</h3>
+                <div class="file-list" id="quality-file-list"></div>
+                <button class="btn btn-primary" onclick="qualityCheck()">开始检测</button>
+                <div class="quality-results" id="quality-results"></div>
+            </div>
+        </div>
+
+        <div id="metadata-tab" class="tab-content" style="display:none;">
+            <div class="card">
+                <h3>📋 元数据提取</h3>
+                <div class="file-list" id="metadata-file-list"></div>
+                <button class="btn btn-primary" onclick="extractMetadata()">提取元数据</button>
+                <button class="btn btn-secondary" onclick="downloadMetadata()" style="margin-left:10px;">下载CSV</button>
+                <div id="metadata-results"></div>
+            </div>
+        </div>
+
+        <div id="report-tab" class="tab-content" style="display:none;">
+            <div class="card">
+                <h3>📝 检查报告生成</h3>
+                <div class="file-list" id="report-file-list"></div>
+                <button class="btn btn-primary" onclick="generateReport()">生成报告</button>
+                <button class="btn btn-secondary" onclick="downloadReport()" style="margin-left:10px;">下载报告</button>
+                <div class="report-preview" id="report-preview"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFiles = [];
+        let currentPreviewFile = null;
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            const tabOrder = ['upload','preview','convert','rename','quality','metadata','report'];
+            document.querySelector(`.tab:nth-child(${tabOrder.indexOf(tabName)+1})`).classList.add('active');
+            document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+            document.getElementById(`${tabName}-tab`).style.display = 'block';
+            
+            if(tabName !== 'upload') {
+                loadFileList(tabName);
+            }
+        }
+
+        async function handleFileUpload() {
+            const input = document.getElementById('file-input');
+            const files = input.files;
+            
+            const formData = new FormData();
+            for(let i=0; i<files.length; i++) {
+                formData.append('files', files[i]);
+            }
+            
+            const res = await fetch('/api/upload', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await res.json();
+            
+            if(result.success) {
+                loadFileList('upload');
+            }
+        }
+
+        async function loadFileList(tabName) {
+            const res = await fetch('/api/list_files');
+            const result = await res.json();
+            
+            if(result.success) {
+                const list = document.getElementById(`${tabName}-file-list`);
+                list.innerHTML = result.files.map(f => `
+                    <div class="file-item">
+                        <input type="checkbox" class="checkbox" onchange="toggleSelect('${f}')">
+                        <span class="name">${f}</span>
+                        <span class="size">${getSize(f)}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function getSize(filename) {
+            return '未知';
+        }
+
+        function toggleSelect(filename) {
+            const index = selectedFiles.indexOf(filename);
+            if(index > -1) {
+                selectedFiles.splice(index, 1);
+            } else {
+                selectedFiles.push(filename);
+            }
+        }
+
+        function selectAll() {
+            document.querySelectorAll('.checkbox').forEach(cb => cb.checked = true);
+            fetch('/api/list_files').then(res => res.json()).then(result => {
+                selectedFiles = result.files;
+            });
+        }
+
+        async function clearUploads() {
+            if(!confirm('确定清空所有上传文件？')) return;
+            const res = await fetch('/api/clear_uploads', { method: 'POST' });
+            const result = await res.json();
+            if(result.success) {
+                loadFileList('upload');
+                selectedFiles = [];
+            }
+        }
+
+        async function previewFile(filename) {
+            currentPreviewFile = filename;
+            const res = await fetch('/api/preview', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ filename })
+            });
+            const result = await res.json();
+            
+            if(result.success) {
+                document.getElementById('image-preview').innerHTML = `<img src="data:image/png;base64,${result.image}">`;
+                displayMetadata(result.metadata);
+            }
+        }
+
+        function displayMetadata(metadata) {
+            const panel = document.getElementById('metadata-panel');
+            panel.innerHTML = `
+                <div class="metadata-row"><span class="label">患者姓名</span><span class="value">${metadata.PatientName}</span></div>
+                <div class="metadata-row"><span class="label">患者ID</span><span class="value">${metadata.PatientID}</span></div>
+                <div class="metadata-row"><span class="label">检查日期</span><span class="value">${metadata.StudyDate}</span></div>
+                <div class="metadata-row"><span class="label">检查类型</span><span class="value">${metadata.Modality}</span></div>
+                <div class="metadata-row"><span class="label">设备厂商</span><span class="value">${metadata.Manufacturer}</span></div>
+                <div class="metadata-row"><span class="label">图像尺寸</span><span class="value">${metadata.Rows} x ${metadata.Columns}</span></div>
+                <div class="metadata-row"><span class="label">像素间距</span><span class="value">${metadata.PixelSpacing}</span></div>
+                <div class="metadata-row"><span class="label">窗位/窗宽</span><span class="value">${metadata.WindowCenter} / ${metadata.WindowWidth}</span></div>
+                <div class="metadata-row"><span class="label">位深度</span><span class="value">${metadata.BitsStored} bits</span></div>
+            `;
+            
+            document.getElementById('window-center').value = metadata.WindowCenter || 40;
+            document.getElementById('window-width').value = metadata.WindowWidth || 400;
+        }
+
+        async function applyWindow() {
+            if(!currentPreviewFile) return;
+            const wc = parseInt(document.getElementById('window-center').value);
+            const ww = parseInt(document.getElementById('window-width').value);
+            
+            const res = await fetch('/api/preview', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ filename: currentPreviewFile, window_center: wc, window_width: ww })
+            });
+            const result = await res.json();
+            
+            if(result.success) {
+                document.getElementById('image-preview').innerHTML = `<img src="data:image/png;base64,${result.image}">`;
+            }
+        }
+
+        function setPreset(type) {
+            const presets = {
+                soft: { wc: 40, ww: 400 },
+                lung: { wc: 60, ww: 2000 },
+                bone: { wc: 35, ww: 45 },
+                brain: { wc: 50, ww: 350 }
+            };
+            const preset = presets[type];
+            document.getElementById('window-center').value = preset.wc;
+            document.getElementById('window-width').value = preset.ww;
+            applyWindow();
+        }
+
+        async function convertFiles() {
+            const format = document.getElementById('output-format').value;
+            const files = selectedFiles.length > 0 ? selectedFiles : await getFiles();
+            
+            const res = await fetch('/api/convert', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ files, format })
+            });
+            const result = await res.json();
+            
+            if(result.success) {
+                let html = '<h4 style="margin-top:20px; color:#27ae60;">转换结果：</h4>';
+                result.results.forEach(r => {
+                    const status = r.status === 'success' ? '✅' : '❌';
+                    html += `<p>${status} ${r.filename} ${r.error || ''}</p>`;
+                });
+                document.getElementById('convert-results').innerHTML = html;
+            }
+        }
+
+        async function renameFiles() {
+            const pattern = document.getElementById('rename-pattern').value;
+            const files = selectedFiles.length > 0 ? selectedFiles : await getFiles();
+            
+            const res = await fetch('/api/rename', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ files, pattern })
+            });
+            const result = await res.json();
+            
+            if(result.success) {
+                let html = '<h4 style="margin-top:20px; color:#27ae60;">重命名结果：</h4>';
+                result.results.forEach(r => {
+                    const status = r.status === 'success' ? '✅' : '❌';
+                    html += `<p>${status} ${r.old_name} -> ${r.new_name || ''} ${r.error || ''}</p>`;
+                });
+                document.getElementById('rename-results').innerHTML = html;
+                loadFileList('upload');
+            }
+        }
+
+        async function qualityCheck() {
+            const files = selectedFiles.length > 0 ? selectedFiles : await getFiles();
+            
+            const res = await fetch('/api/quality_check', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ files })
+            });
+            const result = await res.json();
+            
+            if(result.success) {
+                let html = '';
+                result.results.forEach(r => {
+                    html += `
+                        <div class="quality-item">
+                            <div class="header">
+                                <span class="filename">${r.filename}</span>
+                                <span class="quality ${r.quality}">${r.quality === 'good' ? '良好' : r.quality === 'warning' ? '警告' : '较差'}</span>
+                            </div>
+                            <div class="stats">
+                                <div class="stat-item"><span class="label">分辨率</span><span class="value">${r.resolution}</span></div>
+                                <div class="stat-item"><span class="label">均值</span><span class="value">${r.mean_intensity.toFixed(1)}</span></div>
+                                <div class="stat-item"><span class="label">噪声比</span><span class="value">${(r.noise_level * 100).toFixed(1)}%</span></div>
+                            </div>
+                        </div>
+                    `;
+                });
+                document.getElementById('quality-results').innerHTML = html;
+            }
+        }
+
+        async function extractMetadata() {
+            const files = selectedFiles.length > 0 ? selectedFiles : await getFiles();
+            
+            const res = await fetch('/api/extract_metadata', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ files })
+            });
+            const result = await res.json();
+            
+            if(result.success) {
+                let html = '<table style="width:100%; border-collapse:collapse; margin-top:20px;"><tr>';
+                const keys = ['filename', 'PatientName', 'PatientID', 'StudyDate', 'Modality', 'Manufacturer'];
+                keys.forEach(k => html += `<th style="border:1px solid #ddd; padding:10px; text-align:left;">${k === 'filename' ? '文件名' : k}</th>`);
+                html += '</tr>';
+                
+                result.metadata.forEach(m => {
+                    html += '<tr>';
+                    keys.forEach(k => html += `<td style="border:1px solid #ddd; padding:10px;">${m[k] || ''}</td>`);
+                    html += '</tr>';
+                });
+                html += '</table>';
+                document.getElementById('metadata-results').innerHTML = html;
+            }
+        }
+
+        async function generateReport() {
+            const files = selectedFiles.length > 0 ? selectedFiles : await getFiles();
+            
+            const res1 = await fetch('/api/extract_metadata', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ files })
+            });
+            const result1 = await res1.json();
+            
+            if(result1.success) {
+                const res2 = await fetch('/api/generate_report', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ metadata: result1.metadata, timestamp: new Date().toLocaleString() })
+                });
+                const result2 = await res2.json();
+                
+                if(result2.success) {
+                    document.getElementById('report-preview').textContent = result2.content;
+                }
+            }
+        }
+
+        function downloadReport() {
+            window.location.href = '/api/download/dicom_report.txt';
+        }
+
+        function downloadMetadata() {
+            alert('CSV下载功能即将实现');
+        }
+
+        async function getFiles() {
+            const res = await fetch('/api/list_files');
+            const result = await res.json();
+            return result.files;
+        }
+
+        loadFileList('upload');
+    </script>
+</body>
+</html>
